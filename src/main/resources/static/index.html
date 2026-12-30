@@ -1288,7 +1288,7 @@
                             <div class="match-overview-grid">
                                 <div class="match-percentage-card">
                                     <h3 id="match-pct-value">0%</h3>
-                                    <p>Resume Match Percentage</p>
+                                    <p>Rule-Based Resume Match</p>
                                 </div>
                                 <div class="match-metrics-list">
                                     <div class="metric-item">
@@ -1308,6 +1308,19 @@
                                         <span class="metric-val" id="match-compatibility-val">0%</span>
                                     </div>
                                 </div>
+                            </div>
+
+                            <div class="semantic-match-card mt-3" id="semantic-match-card" aria-live="polite">
+                                <div class="semantic-match-heading">
+                                    <div>
+                                        <h4>Semantic Resume Similarity</h4>
+                                        <p class="text-muted">Embedding similarity index; not a hiring or qualification probability.</p>
+                                    </div>
+                                    <strong id="semantic-match-score">--</strong>
+                                </div>
+                                <p class="text-muted small" id="semantic-match-status">Semantic matching has not run.</p>
+                                <div class="semantic-requirements" id="semantic-requirements"></div>
+                                <p class="text-muted small mb-0">Potential gaps are model similarity cues, not proof that a qualification is absent.</p>
                             </div>
 
                             <div class="missing-items-grid mt-4">

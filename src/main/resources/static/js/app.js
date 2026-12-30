@@ -1390,6 +1390,54 @@ function renderMatchTab(data) {
             kwContainer.innerHTML = '<span class="text-muted small">No missing keywords detected.</span>';
         }
     }
+
+    const semantic = data.semanticMatch || {};
+    const semanticScore = document.getElementById('semantic-match-score');
+    const semanticStatus = document.getElementById('semantic-match-status');
+    const requirements = document.getElementById('semantic-requirements');
+    if (semanticScore) {
+        const score = Number(semantic.semantic_similarity_score);
+        semanticScore.textContent = semantic.status === 'completed' && Number.isFinite(score) ? `${score.toFixed(1)}%` : '--';
+    }
+    if (semanticStatus) {
+        const message = semantic.status === 'completed'
+            ? `Completed in ${semantic.processing_time_ms ?? '—'} ms. Similarity ranks textual alignment; it does not estimate qualification.`
+            : (semantic.error?.message || 'Semantic matching is unavailable. The rule-based result above is still available.');
+        semanticStatus.textContent = message;
+    }
+    if (requirements) {
+        requirements.replaceChildren();
+        (semantic.requirement_matches || []).forEach(item => {
+            const card = document.createElement('div');
+            card.className = 'semantic-requirement';
+            const title = document.createElement('div');
+            title.className = 'semantic-requirement-title';
+            title.textContent = item.requirement || '';
+            const status = document.createElement('div');
+            status.className = 'semantic-requirement-status';
+            status.textContent = `${String(item.evidence_signal || 'unclassified').replaceAll('_', ' ')} · similarity ${Number(item.cosine_similarity || 0).toFixed(2)}`;
+            card.append(title, status);
+            if (item.matched_excerpt) {
+                const evidence = document.createElement('p');
+                evidence.className = 'semantic-requirement-evidence';
+                evidence.textContent = `Closest resume text: “${item.matched_excerpt}”`;
+                card.appendChild(evidence);
+            }
+            if (item.exact_terms_found?.length) {
+                const exactTerms = document.createElement('p');
+                exactTerms.className = 'semantic-requirement-evidence';
+                exactTerms.textContent = `Exact terms found: ${item.exact_terms_found.join(', ')}`;
+                card.appendChild(exactTerms);
+            }
+            if (item.terms_not_found_verbatim?.length) {
+                const absentTerms = document.createElement('p');
+                absentTerms.className = 'semantic-requirement-evidence';
+                absentTerms.textContent = `Terms not found verbatim (not proof of a missing qualification): ${item.terms_not_found_verbatim.join(', ')}`;
+                card.appendChild(absentTerms);
+            }
+            requirements.appendChild(card);
+        });
+    }
 }
 
 function renderAiTab(data) {
