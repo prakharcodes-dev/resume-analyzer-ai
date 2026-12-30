@@ -8,6 +8,7 @@ import com.career.resumeanalyzer.repository.UserProfileRepository;
 import com.career.resumeanalyzer.repository.UserRepository;
 import com.career.resumeanalyzer.service.ResumeParserService;
 import com.career.resumeanalyzer.service.ResumeAnalysisService;
+import com.career.resumeanalyzer.service.SemanticMatchingClient;
 import com.career.resumeanalyzer.service.ResumeUploadValidator;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -61,6 +62,9 @@ public class ResumeController {
 
     @Autowired
     private ResumeAnalysisService resumeAnalysisService;
+
+    @Autowired
+    private SemanticMatchingClient semanticMatchingClient;
 
     @Autowired
     private ResumeUploadValidator uploadValidator;
@@ -461,18 +465,25 @@ public class ResumeController {
         if (optionalResume.isEmpty()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Resume not found.");
         }
-        if (requestBody == null || !requestBody.has("jobDescription")) {
+        if (requestBody == null || !requestBody.has("jobDescription")
+                || !requestBody.get("jobDescription").isTextual()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("{\"error\": \"Missing jobDescription parameter.\"}");
         }
         String jdText = requestBody.get("jobDescription").asText();
         if (jdText == null || jdText.trim().isEmpty()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("{\"error\": \"Job description text cannot be empty. Please provide a valid job description.\"}");
         }
+        if (jdText.length() > 30000) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("{\"error\": \"Job description must be 30,000 characters or fewer.\"}");
+        }
         UploadedResume resume = optionalResume.get();
         try {
             String rawText = getOrExtractRawText(resume);
-            String report = resumeAnalysisService.matchJobDescription(resume, rawText, jdText);
-            return ResponseEntity.ok(report);
+            ObjectNode report = (ObjectNode) objectMapper.readTree(
+                    resumeAnalysisService.matchJobDescription(resume, rawText, jdText));
+            // The ownership lookup above must succeed before extracted text leaves this service.
+            report.set("semanticMatch", semanticMatchingClient.match(rawText, jdText));
+            return ResponseEntity.ok(objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(report));
         } catch (IOException e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("{\"error\": \"Unable to read the uploaded document.\"}");

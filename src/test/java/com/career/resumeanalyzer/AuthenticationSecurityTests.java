@@ -105,6 +105,9 @@ class AuthenticationSecurityTests {
         MockHttpSession session = login(owner.getEmail());
 
         mockMvc.perform(get("/api/resumes/{id}", resume.getId()).session(session)).andExpect(status().isNotFound());
+        mockMvc.perform(withCsrf(post("/api/resumes/{id}/match", resume.getId()).session(session)
+                        .contentType("application/json").content("{\"jobDescription\":\"Java backend role\"}")))
+                .andExpect(status().isNotFound());
         mockMvc.perform(get("/api/resumes/{id}/download-report/ats", resume.getId()).session(session)).andExpect(status().isNotFound());
         mockMvc.perform(withCsrf(post("/api/templates/render").session(session))
                         .contentType("application/json").content("{\"templateId\":\"ats\",\"resumeId\":" + resume.getId() + "}"))
